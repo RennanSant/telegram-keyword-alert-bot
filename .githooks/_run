@@ -1,0 +1,10 @@
+#!/bin/sh
+# Localiza um Python que funcione e executa o guardrail. Se não achar, FALHA (nunca deixa passar).
+ROOT="$(git rev-parse --show-toplevel)"
+for PY in "$ROOT/.venv/Scripts/python.exe" "$ROOT/.venv/bin/python" python3 python py; do
+  if "$PY" -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+    exec "$PY" "$ROOT/scripts/guardrail.py" "$@"
+  fi
+done
+echo "guardrail: Python 3.9+ não encontrado. Bloqueando por segurança." >&2
+exit 1

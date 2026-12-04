@@ -1,0 +1,6 @@
+# Fim de linha LF no repositório e na cópia local: scripts com CRLF quebram no Linux/Docker.
+* text=auto eol=lf
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf

@@ -1,0 +1,37 @@
+# ===== SEGREDOS E DADOS PESSOAIS: NUNCA versionar =====
+.env
+.env.*
+!.env.example
+data/
+*.session
+*.session-journal
+*.session.*
+.guardrail-local
+heartbeat
+
+# Chaves, certificados, backups, bancos e logs
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.ovpn
+id_rsa*
+id_ed25519*
+*.bak
+*.bak-*
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# ===== Ambiente, cache e ferramentas =====
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

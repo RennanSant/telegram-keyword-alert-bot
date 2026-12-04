@@ -1,0 +1,3 @@
+#!/bin/sh
+# Última barreira: varre TODO o histórico de todas as branches antes de qualquer push.
+exec "$(dirname "$0")/_run" --history

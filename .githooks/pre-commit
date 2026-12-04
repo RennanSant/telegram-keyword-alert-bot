@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bloqueia o commit se houver segredo, dado pessoal ou atribuição a IA no que está no stage.
+exec "$(dirname "$0")/_run" --staged

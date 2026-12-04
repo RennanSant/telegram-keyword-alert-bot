@@ -1,0 +1,7 @@
+# Gerenciado pelo bot (/add, /remove, /list). Pode editar à mão também.
+# Uma palavra ou expressão por linha. Linhas com # são ignoradas.
+playstation
+ps5
+"playstation 5"
+s25
+s25 ultra

@@ -1,0 +1,12 @@
+# Nada disto entra no contexto de build da imagem.
+.env
+.env.*
+data/
+.venv/
+.git/
+.githooks/
+scripts/
+*.session
+*.session-journal
+__pycache__/
+*.md

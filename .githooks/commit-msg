@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bloqueia mensagens com Co-Authored-By / menção a IA e autor com identidade de IA.
+exec "$(dirname "$0")/_run" --msg "$1"

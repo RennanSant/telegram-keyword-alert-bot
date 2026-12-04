@@ -1,0 +1,4 @@
+telethon==1.*
+python-dotenv
+httpx
+tzdata

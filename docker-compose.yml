@@ -1,0 +1,30 @@
+services:
+  monitor:
+    build: .
+    container_name: telegram-monitor
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SESSION_PATH: /data/monitor
+      # Lista de palavras-chave fica no volume (gravável): o bot edita via /add e /remove.
+      KEYWORDS_PATH: /data/keywords.txt
+      # Chaves liga/desliga (true/false). Após mudar: docker compose up -d
+      NOTIFY_BOT: "true"          # alerta pelo bot a cada match (notifica o celular)
+      FORWARD_TO_SAVED: "false"   # encaminha a mensagem original p/ "Mensagens Salvas"
+      # Termos com várias palavras: quantas palavras extras podem ficar entre elas.
+      MATCH_PROXIMITY_WORDS: "2"
+      # Aviso diário "monitor ativo" (liga/desliga pelo bot com /health on|off).
+      HEALTH_HOUR: "9"                    # hora do aviso (0-23)
+      TIMEZONE: "America/Sao_Paulo"       # fuso usado para a hora acima
+      HEARTBEAT_PATH: /tmp/heartbeat      # arquivo que o healthcheck do Docker consulta
+    volumes:
+      - ./data:/data
+    mem_limit: 256m
+    # O app grava um "pulso" a cada 30 s enquanto conectado ao Telegram. Se o arquivo
+    # ficar com mais de 2 min, o container aparece como "unhealthy" no `docker ps`.
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/heartbeat -mmin -2 2>/dev/null)\""]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
