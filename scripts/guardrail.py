@@ -4,7 +4,7 @@
 Modos:
   --staged        arquivos no stage (usado pelo hook pre-commit)
   --tree          árvore de trabalho (rastreados + novos não ignorados) + testes do .gitignore
-  --history       TODO o histórico de todas as branches (usado pelo hook pre-push)
+  --history       TODO o histórico das branches e tags locais (usado pelo hook pre-push)
   --msg ARQUIVO   mensagem de commit (usado pelo hook commit-msg)
 
 O que bloqueia:
@@ -177,11 +177,28 @@ def scan_file(path: str, data: bytes, deny, findings: list[Finding]) -> None:
             findings.append((path, str(n), rule))
 
 
-def check_identity(findings: list[Finding]) -> None:
+def email_of(ident: str) -> str:
+    m = re.search(r"<([^>]*)>", ident)
+    return m.group(1) if m else ""
+
+
+def identity_hits(ident: str, deny) -> list[str]:
+    """Autor/committer: sem identidade de IA e sem e-mail pessoal (o do histórico é público)."""
+    hits = []
+    if ATTRIBUTION.search(ident):
+        hits.append("autor/committer com identidade de IA")
+    email = email_of(ident)
+    for label, rx in deny:
+        if email and rx.search(email):
+            hits.append(f"e-mail pessoal na identidade do commit ({label}); use o noreply do GitHub")
+    return hits
+
+
+def check_identity(findings: list[Finding], deny) -> None:
     for var in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
         out, _ = git("var", var, text=True)
-        if ATTRIBUTION.search(out):
-            findings.append((var.lower(), "-", "autor/committer com identidade de IA"))
+        for rule in identity_hits(out, deny):
+            findings.append((var.lower(), "-", rule))
 
 
 def mode_staged(deny) -> list[Finding]:
@@ -190,7 +207,7 @@ def mode_staged(deny) -> list[Finding]:
     for p in filter(None, out.decode("utf-8", errors="replace").split("\0")):
         data, _ = git("show", f":{p}")
         scan_file(p, data, deny, findings)
-    check_identity(findings)
+    check_identity(findings, deny)
     return findings
 
 
@@ -211,12 +228,14 @@ def mode_tree(deny) -> list[Finding]:
 
 def mode_history(deny) -> list[Finding]:
     findings: list[Finding] = []
-    out, _ = git("log", "--all", "--name-only", "--pretty=format:", text=True)
+    # Só branches e tags LOCAIS: é o que um push envia. (`--all` incluiria as referências
+    # remotas, ou seja, o que já está publicado e pode estar sendo substituído.)
+    out, _ = git("log", "--branches", "--tags", "--name-only", "--pretty=format:", text=True)
     for p in sorted({l for l in out.splitlines() if l}):
         why = blocked_path(p)
         if why:
             findings.append((p, "histórico", f"caminho proibido: {why}"))
-    out, _ = git("log", "--all", "-p", "-U0", "--no-color", "--pretty=format:@@COMMIT %h", text=True)
+    out, _ = git("log", "--branches", "--tags", "-p", "-U0", "--no-color", "--pretty=format:@@COMMIT %h", text=True)
     commit, current = "?", ""
     for line in out.splitlines():
         if line.startswith("@@COMMIT "):
@@ -228,20 +247,23 @@ def mode_history(deny) -> list[Finding]:
         elif line.startswith("+"):
             for rule in scan_line(line[1:], deny, current not in SELF):
                 findings.append((f"commit {commit} ({current})", "-", rule))
-    hashes, _ = git("log", "--all", "--format=%H", text=True)
+    hashes, _ = git("log", "--branches", "--tags", "--format=%H", text=True)
     for h in hashes.split():
         meta, _ = git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", h, text=True)
         if ATTRIBUTION.search(meta):
             findings.append((f"commit {h[:7]}", "-", "mensagem/autor com atribuição a IA / coautor"))
+        for ident in meta.splitlines()[:2]:  # linha 1 = autor, linha 2 = committer
+            for rule in identity_hits(ident, deny):
+                findings.append((f"commit {h[:7]}", "-", rule))
     return findings
 
 
-def mode_msg(path: str) -> list[Finding]:
+def mode_msg(path: str, deny) -> list[Finding]:
     findings: list[Finding] = []
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     if ATTRIBUTION.search(text):
         findings.append(("mensagem do commit", "-", "atribuição a IA / coautor (remova a linha)"))
-    check_identity(findings)
+    check_identity(findings, deny)
     return findings
 
 
@@ -258,7 +280,7 @@ def main() -> int:
 
     deny = load_denylist()
     if a.msg:
-        findings = mode_msg(a.msg)
+        findings = mode_msg(a.msg, deny)
     elif a.staged:
         findings = mode_staged(deny)
     elif a.history:
