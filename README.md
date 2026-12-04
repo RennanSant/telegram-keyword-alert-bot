@@ -383,6 +383,10 @@ O scanner **nunca imprime o valor encontrado**, só o arquivo, a linha e a regra
 
 Os hooks podem ser pulados com `--no-verify`; por isso, ative também o **secret scanning** e o **push protection** do GitHub no repositório.
 
+## Licença
+
+Distribuído sob a licença **GNU GPL v3.0**. Veja o arquivo [LICENSE](LICENSE). Quem reutilizar ou adaptar este código precisa manter as suas versões também abertas sob a mesma licença.
+
 ## Ideias futuras
 - Juntar ofertas parecidas de canais diferentes (hoje cada canal gera um alerta).
 - Permitir que outras pessoas escolhidas usem os comandos no grupo (hoje só você).
